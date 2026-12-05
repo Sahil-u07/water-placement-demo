@@ -1,0 +1,6 @@
+{
+  "default_site": "edge",
+  "sites": {"edge": {"host": "127.0.0.1"}, "cloud": {"host": "127.0.0.2"}},
+  "latency_ms": 40,
+  "pins": {"CZ": "edge", "PZ": "cloud"}
+}
