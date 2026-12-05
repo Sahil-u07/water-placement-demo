@@ -1,0 +1,72 @@
+# water-placement-demo
+
+[![demo](https://github.com/Sahil-u07/water-placement-demo/actions/workflows/demo.yml/badge.svg)](https://github.com/Sahil-u07/water-placement-demo/actions/workflows/demo.yml)
+
+A small experiment for [WATER](https://github.com/healthyinc/WATER) (GSoC 2027 idea #7 at Alaska). It takes one concore study, places its nodes on sites, and writes a ready-to-build sub-study for each site.
+
+concore studies are closed loops, and their nodes exchange data every step. So the tool keeps each loop on one site. It splits a loop only when pinned nodes force it, for example a controller that has to stay on the edge and a plant model that has to run in the cloud. When it splits one, it generates the two ZeroMQ relay nodes and fills in the peer host. Right now you write those relays and the IP address by hand (see `0mq/distributed_client.graphml`, `0mq/distributed_server.graphml` and `0mq/funcall_distributed.py` in concore).
+
+The input loop is `CZ -> U -> PZ -> Y -> CZ`. With `CZ` pinned to the edge and `PZ` to the cloud, the tool writes this:
+
+```mermaid
+flowchart LR
+  subgraph edge["edge site"]
+    CZ["CZ controller"] -- U --> R1A["R1A request relay"]
+    R1A -- Y --> CZ
+  end
+  subgraph cloud["cloud site"]
+    R1B["R1B reply relay"] -- U --> PZ["PZ plant"]
+    PZ -- Y --> R1B
+  end
+  R1A -- "ZeroMQ to the cloud host" --> R1B
+  R1B -- reply --> R1A
+```
+
+## Run it
+
+You need a checkout of concore's `dev` branch next to this repo.
+
+```
+git clone -b dev https://github.com/ControlCore-Project/concore ../concore
+pip install -r ../concore/requirements.txt pytest
+python -m pytest -q
+CONCORE=../concore ./demo.sh
+```
+
+`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side, then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is reached at `127.0.0.2`, so the address in the edge relay really comes from `sites.json` and not from a `localhost` default. CI runs the same steps on every push.
+
+![demo.sh output](docs/demo-run.svg)
+
+To place a study without running it:
+
+```
+python water_place.py examples/loop.graphml examples examples/forced_split.json out
+python water_place.py examples/loop.graphml examples examples/keep_together.json out2
+```
+
+With only `PZ` pinned to the cloud (`keep_together.json`), the whole loop goes to the cloud and no relays are generated. Each site gets `out/<site>/study.graphml` and `out/<site>/src/`.
+
+## Input
+
+`sites.json`:
+
+```json
+{
+  "default_site": "edge",
+  "sites": {"edge": {"host": "127.0.0.1"}, "cloud": {"host": "127.0.0.2"}},
+  "latency_ms": 40,
+  "pins": {"CZ": "edge", "PZ": "cloud"}
+}
+```
+
+`latency_ms` is only used for the printed estimate.
+
+## Limits
+
+- A loop can only be cut as one edge out and one edge back, which is the shape concore's own relay pair handles. A one-way edge between sites, such as a batch hand-off, raises `NotImplementedError`.
+- The relay on the side that sends first is the request side. The tool treats the source of the first cut edge as that side.
+- One host per site, no discovery, no firewalls, no failure handling.
+- Placement uses pins and loop membership only. It ignores capacity.
+- Tested on Linux only.
+
+The relay scripts in `templates/` are adapted from concore's `0mq/funcall_zmq2.py` and `0mq/funbody_distributed.py`. `examples/cpymax.py` and `examples/pmpymax.py` are copied from concore's `0mq/`. Those files are under concore's LGPL-2.1 license (`LICENSE-concore`).
