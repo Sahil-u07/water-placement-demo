@@ -1,0 +1,20 @@
+name: demo
+
+on: [push, pull_request]
+
+jobs:
+  test-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get concore (dev branch)
+        run: git clone --depth 1 -b dev https://github.com/ControlCore-Project/concore ../concore
+      - name: Install
+        run: pip install -r ../concore/requirements.txt pytest
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Run the split study across two sites
+        run: CONCORE=../concore ./demo.sh
