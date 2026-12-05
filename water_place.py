@@ -1,0 +1,172 @@
+"""Place a concore study on sites and generate one runnable sub-study per site.
+
+Usage: python water_place.py STUDY.graphml SOURCE_DIR SITES.json OUT_DIR
+"""
+import json
+import shutil
+import sys
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+NS = {"g": "http://graphml.graphdrawing.org/xmlns", "y": "http://www.yworks.com/xml/graphml"}
+TEMPLATES = Path(__file__).parent / "templates"
+FIRST_PORT = 0x2405
+
+
+def read_study(path):
+    """Return ({node_name: source_file}, [(src_name, dst_name, edge_label)])."""
+    root = ET.parse(path).getroot()
+    by_id = {}
+    for node in root.iter(f"{{{NS['g']}}}node"):
+        name, _, source = node.find(".//y:NodeLabel", NS).text.strip().partition(":")
+        by_id[node.get("id")] = (name, source)
+    edges = []
+    for edge in root.iter(f"{{{NS['g']}}}edge"):
+        label = edge.find(".//y:EdgeLabel", NS).text.strip()
+        edges.append((by_id[edge.get("source")][0], by_id[edge.get("target")][0], label))
+    return dict(by_id.values()), edges
+
+
+def loops(nodes, edges):
+    """Strongly connected components (Tarjan). Each one is a set of node names."""
+    succ = {n: [d for s, d, _ in edges if s == n] for n in nodes}
+    index, low, stack, on_stack, out = {}, {}, [], set(), []
+
+    def visit(n):
+        index[n] = low[n] = len(index)
+        stack.append(n)
+        on_stack.add(n)
+        for m in succ[n]:
+            if m not in index:
+                visit(m)
+                low[n] = min(low[n], low[m])
+            elif m in on_stack:
+                low[n] = min(low[n], index[m])
+        if low[n] == index[n]:
+            comp = set()
+            while True:
+                m = stack.pop()
+                on_stack.discard(m)
+                comp.add(m)
+                if m == n:
+                    break
+            out.append(comp)
+
+    for n in sorted(nodes):
+        if n not in index:
+            visit(n)
+    return out
+
+
+def place(nodes, edges, pins, default_site):
+    """Keep each loop on one site. A loop is split only when its pins name more than one site."""
+    site_of = {}
+    for comp in loops(nodes, edges):
+        pinned = {pins[n] for n in comp if n in pins}
+        # Unpinned members follow the loop's pins; with no pins the whole loop goes to the default site.
+        home = sorted(pinned)[0] if pinned else default_site
+        for n in comp:
+            site_of[n] = pins.get(n, home)
+    return site_of
+
+
+def cut_pairs(edges, site_of):
+    """Pair each cross-site edge with its return edge, giving one request/reply channel per pair."""
+    cross = [e for e in edges if site_of[e[0]] != site_of[e[1]]]
+    pairs = []
+    for fwd in cross:
+        back = [b for b in cross if b[0] == fwd[1] and b[1] == fwd[0]]
+        if len(back) != 1:
+            # shortcut: only a loop cut as one edge out and one edge back is supported; a plain one-way
+            # edge between sites (a batch hand-off) or a fan-out needs another relay type.
+            raise NotImplementedError(f"cross-site edge {fwd} has no single return edge")
+        if back[0] not in [p[0] for p in pairs]:
+            pairs.append((fwd, back[0]))
+    return pairs
+
+
+def node_xml(node_id, label):
+    return (f'<node id="{node_id}"><data key="d6"><y:ShapeNode>'
+            f"<y:NodeLabel>{label}</y:NodeLabel></y:ShapeNode></data></node>")
+
+
+def edge_xml(edge_id, src, dst, label):
+    return (f'<edge id="{edge_id}" source="{src}" target="{dst}"><data key="d10"><y:PolyLineEdge>'
+            f"<y:EdgeLabel>{label}</y:EdgeLabel></y:PolyLineEdge></data></edge>")
+
+
+def write_graph(path, labels, edges):
+    """labels: {node_name: 'NAME:source'}; edges: [(src_name, dst_name, label)]."""
+    body = [node_xml(n, labels[n]) for n in labels]
+    body += [edge_xml(i, s, d, l) for i, (s, d, l) in enumerate(edges)]
+    path.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<graphml xmlns="{NS["g"]}" xmlns:y="{NS["y"]}">'
+        '<key for="node" id="d6" yfiles.type="nodegraphics"/>'
+        '<key for="edge" id="d10" yfiles.type="edgegraphics"/>'
+        f'<graph edgedefault="directed" id="G">{"".join(body)}</graph></graphml>\n')
+
+
+def relay(template, out_file, **subs):
+    text = (TEMPLATES / template).read_text()
+    for key, value in subs.items():
+        text = text.replace("{{" + key + "}}", str(value))
+    out_file.write_text(text)
+
+
+def build(study, source_dir, config, out_dir):
+    nodes, edges = read_study(study)
+    site_of = place(nodes, edges, config.get("pins", {}), config["default_site"])
+    pairs = cut_pairs(edges, site_of)
+    cut = {e for pair in pairs for e in pair}
+
+    graphs = {s: ({}, []) for s in set(site_of.values())}
+    for n, s in site_of.items():
+        graphs[s][0][n] = f"{n}:{nodes[n]}"
+    for e in edges:
+        if e not in cut:
+            graphs[site_of[e[0]]][1].append(e)
+
+    for s in graphs:
+        (out_dir / s / "src").mkdir(parents=True, exist_ok=True)
+
+    for i, (fwd, back) in enumerate(pairs, 1):
+        # The caller site sends first: its node writes `fwd` and waits for `back`.
+        caller, callee = site_of[fwd[0]], site_of[fwd[1]]
+        req, rep, end_in, end_out = f"R{i}A", f"R{i}B", f"IN{i}", f"OUT{i}"
+        zmq_edge = f"0x{FIRST_PORT + i - 1:x}_Z{i}"
+
+        labels, g = graphs[caller]
+        labels[req] = f"{req}:relay_req_{i}.py"
+        labels[end_in] = f"{end_in}:"
+        g += [(fwd[0], req, fwd[2]), (req, back[1], back[2]), (end_in, req, zmq_edge)]
+        relay("relay_req.py", out_dir / caller / "src" / f"relay_req_{i}.py",
+              PORT=f"PORT_{end_in}_{req}", PORT_NAME=f"PORT_NAME_{end_in}_{req}",
+              HOST=config["sites"][callee]["host"], IN_EDGE=fwd[2], OUT_EDGE=back[2])
+
+        labels, g = graphs[callee]
+        labels[rep] = f"{rep}:relay_rep_{i}.py"
+        labels[end_out] = f"{end_out}:"
+        g += [(rep, fwd[1], fwd[2]), (back[0], rep, back[2]), (rep, end_out, zmq_edge)]
+        relay("relay_rep.py", out_dir / callee / "src" / f"relay_rep_{i}.py",
+              PORT=f"PORT_{rep}_{end_out}", PORT_NAME=f"PORT_NAME_{rep}_{end_out}",
+              IN_EDGE=back[2], OUT_EDGE=fwd[2])
+
+    for s, (labels, g) in graphs.items():
+        write_graph(out_dir / s / "study.graphml", labels, g)
+        for n in labels:
+            if n in nodes and nodes[n]:
+                shutil.copy(Path(source_dir) / nodes[n], out_dir / s / "src" / nodes[n])
+
+    latency = config.get("latency_ms", 0)
+    print("placement:", ", ".join(f"{n}->{site_of[n]}" for n in sorted(site_of)))
+    print(f"loops split across sites: {len(pairs)}"
+          + (f" (+{2 * latency * len(pairs)} ms per iteration at {latency} ms one way)" if pairs else ""))
+    return site_of, pairs
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 5:
+        sys.exit(__doc__)
+    study, source_dir, sites, out_dir = sys.argv[1:]
+    build(study, source_dir, json.loads(Path(sites).read_text()), Path(out_dir))
