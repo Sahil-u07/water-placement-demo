@@ -43,3 +43,53 @@ def test_build_writes_relays_with_peer_host(tmp_path):
     assert "{{" not in (tmp_path / "cloud" / "src" / "relay_rep_1.py").read_text()
     nodes, edges = w.read_study(tmp_path / "cloud" / "study.graphml")
     assert nodes["OUT1"] == "" and ("R1B", "OUT1", "0x2405_Z1") in edges
+
+
+EXAMPLES = Path(__file__).parent / "examples"
+SITES = {"edge": {"host": "10.0.0.1"}, "cloud": {"host": "10.0.0.2"}}
+
+
+def test_keep_together_builds_one_site_with_no_relays(tmp_path):
+    w.build(EXAMPLES / "loop.graphml", EXAMPLES, {"default_site": "edge", "sites": SITES, "pins": {"PZ": "cloud"}},
+            tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["cloud"]
+    assert not list(tmp_path.rglob("relay_*"))
+
+
+def test_two_split_loops_get_their_own_relays_and_ports(tmp_path):
+    study = tmp_path / "two.graphml"
+    w.write_graph(study, {"A": "A:cpymax.py", "B": "B:pmpymax.py", "C": "C:cpymax.py", "D": "D:pmpymax.py"},
+                  [("A", "B", "U"), ("B", "A", "Y"), ("C", "D", "V"), ("D", "C", "W")])
+    pins = {"A": "edge", "B": "cloud", "C": "edge", "D": "cloud"}
+    w.build(study, EXAMPLES, {"default_site": "edge", "sites": SITES, "pins": pins}, tmp_path / "out")
+    _, edges = w.read_study(tmp_path / "out" / "cloud" / "study.graphml")
+    assert ("R1B", "OUT1", "0x2405_Z1") in edges and ("R2B", "OUT2", "0x2406_Z2") in edges
+
+
+@pytest.mark.parametrize("config, message", [
+    ({"default_site": "edge", "sites": SITES, "pins": {"PZ": "moon"}}, "not in sites"),
+    ({"default_site": "edge", "sites": SITES, "pins": {"XX": "cloud"}}, "not a node"),
+    ({"default_site": "mars", "sites": SITES}, "default_site"),
+    ({"default_site": "edge", "sites": {**SITES, "cloud": {}}}, "has no host"),
+])
+def test_bad_config_is_rejected(tmp_path, config, message):
+    with pytest.raises(ValueError, match=message):
+        w.build(EXAMPLES / "loop.graphml", EXAMPLES, config, tmp_path)
+
+
+def test_node_named_like_a_relay_is_rejected(tmp_path):
+    study = tmp_path / "s.graphml"
+    w.write_graph(study, {"CZ": "CZ:cpymax.py", "R1A": "R1A:pmpymax.py"}, [("CZ", "R1A", "U"), ("R1A", "CZ", "Y")])
+    with pytest.raises(ValueError, match="clash"):
+        w.build(study, EXAMPLES, {"default_site": "edge", "sites": SITES}, tmp_path / "out")
+
+
+def test_duplicate_node_names_and_missing_labels_are_rejected(tmp_path):
+    dup = tmp_path / "dup.graphml"
+    dup.write_text((EXAMPLES / "loop.graphml").read_text().replace("PZ:pmpymax.py", "CZ:pmpymax.py"))
+    with pytest.raises(ValueError, match="two nodes"):
+        w.read_study(dup)
+    unlabeled = tmp_path / "nolabel.graphml"
+    unlabeled.write_text((EXAMPLES / "loop.graphml").read_text().replace("<y:EdgeLabel>U</y:EdgeLabel>", ""))
+    with pytest.raises(ValueError, match="no EdgeLabel"):
+        w.read_study(unlabeled)

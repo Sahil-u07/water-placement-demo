@@ -3,6 +3,7 @@
 Usage: python water_place.py STUDY.graphml SOURCE_DIR SITES.json OUT_DIR
 """
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -11,6 +12,14 @@ from xml.etree import ElementTree as ET
 NS = {"g": "http://graphml.graphdrawing.org/xmlns", "y": "http://www.yworks.com/xml/graphml"}
 TEMPLATES = Path(__file__).parent / "templates"
 FIRST_PORT = 0x2405
+GENERATED_NAME = re.compile(r"R\d+[AB]|IN\d+|OUT\d+")  # names build() gives relay and endpoint nodes
+
+
+def label_of(elem, tag, what):
+    text = elem.find(f".//y:{tag}", NS)
+    if text is None or not (text.text or "").strip():
+        raise ValueError(f"{what} {elem.get('id')!r} has no {tag}")
+    return text.text.strip()
 
 
 def read_study(path):
@@ -18,13 +27,33 @@ def read_study(path):
     root = ET.parse(path).getroot()
     by_id = {}
     for node in root.iter(f"{{{NS['g']}}}node"):
-        name, _, source = node.find(".//y:NodeLabel", NS).text.strip().partition(":")
+        name, _, source = label_of(node, "NodeLabel", "node").partition(":")
+        if name in (n for n, _ in by_id.values()):
+            raise ValueError(f"two nodes are named {name!r}")
         by_id[node.get("id")] = (name, source)
     edges = []
     for edge in root.iter(f"{{{NS['g']}}}edge"):
-        label = edge.find(".//y:EdgeLabel", NS).text.strip()
+        label = label_of(edge, "EdgeLabel", "edge")
         edges.append((by_id[edge.get("source")][0], by_id[edge.get("target")][0], label))
     return dict(by_id.values()), edges
+
+
+def check_config(nodes, config):
+    """Fail early on config mistakes that would otherwise produce a wrong or broken study."""
+    sites = config["sites"]
+    if config["default_site"] not in sites:
+        raise ValueError(f"default_site {config['default_site']!r} is not in sites")
+    for node, site in config.get("pins", {}).items():
+        if node not in nodes:
+            raise ValueError(f"pin for {node!r}, which is not a node in the study")
+        if site not in sites:
+            raise ValueError(f"{node!r} is pinned to {site!r}, which is not in sites")
+    for site, info in sites.items():
+        if not info.get("host"):
+            raise ValueError(f"site {site!r} has no host")
+    clash = sorted(n for n in nodes if GENERATED_NAME.fullmatch(n))
+    if clash:
+        raise ValueError(f"node names {clash} clash with generated relay names; rename them")
 
 
 def loops(nodes, edges):
@@ -116,6 +145,7 @@ def relay(template, out_file, **subs):
 
 def build(study, source_dir, config, out_dir):
     nodes, edges = read_study(study)
+    check_config(nodes, config)
     site_of = place(nodes, edges, config.get("pins", {}), config["default_site"])
     pairs = cut_pairs(edges, site_of)
     cut = {e for pair in pairs for e in pair}
@@ -158,10 +188,11 @@ def build(study, source_dir, config, out_dir):
             if n in nodes and nodes[n]:
                 shutil.copy(Path(source_dir) / nodes[n], out_dir / s / "src" / nodes[n])
 
-    latency = config.get("latency_ms", 0)
+    latency = config.get("latency_ms")
     print("placement:", ", ".join(f"{n}->{site_of[n]}" for n in sorted(site_of)))
     print(f"loops split across sites: {len(pairs)}"
-          + (f" (+{2 * latency * len(pairs)} ms per iteration at {latency} ms one way)" if pairs else ""))
+          + (f" (each adds about {2 * latency} ms per iteration at {latency} ms one way)"
+             if pairs and latency else ""))
     return site_of, pairs
 
 
@@ -169,4 +200,7 @@ if __name__ == "__main__":
     if len(sys.argv) != 5:
         sys.exit(__doc__)
     study, source_dir, sites, out_dir = sys.argv[1:]
-    build(study, source_dir, json.loads(Path(sites).read_text()), Path(out_dir))
+    try:
+        build(study, source_dir, json.loads(Path(sites).read_text()), Path(out_dir))
+    except (ValueError, NotImplementedError) as e:
+        sys.exit(f"error: {e}")
