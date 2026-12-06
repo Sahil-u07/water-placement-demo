@@ -19,77 +19,73 @@
         font-weight: 700;
     }
 
-    .terminal-4167034639-matrix {
+    .terminal-1915482775-matrix {
         font-family: Fira Code, monospace;
         font-size: 20px;
         line-height: 24.4px;
         font-variant-east-asian: full-width;
     }
 
-    .terminal-4167034639-title {
+    .terminal-1915482775-title {
         font-size: 18px;
         font-weight: bold;
         font-family: arial;
     }
 
-    .terminal-4167034639-r1 { fill: #c5c8c6;font-weight: bold }
-.terminal-4167034639-r2 { fill: #c5c8c6 }
-.terminal-4167034639-r3 { fill: #98a84b;font-weight: bold }
+    .terminal-1915482775-r1 { fill: #c5c8c6;font-weight: bold }
+.terminal-1915482775-r2 { fill: #c5c8c6 }
+.terminal-1915482775-r3 { fill: #98a84b;font-weight: bold }
     </style>
 
     <defs>
-    <clipPath id="terminal-4167034639-clip-terminal">
+    <clipPath id="terminal-1915482775-clip-terminal">
       <rect x="0" y="0" width="1072.6" height="243.0" />
     </clipPath>
-    <clipPath id="terminal-4167034639-line-0">
+    <clipPath id="terminal-1915482775-line-0">
     <rect x="0" y="1.5" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-1">
+<clipPath id="terminal-1915482775-line-1">
     <rect x="0" y="25.9" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-2">
+<clipPath id="terminal-1915482775-line-2">
     <rect x="0" y="50.3" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-3">
+<clipPath id="terminal-1915482775-line-3">
     <rect x="0" y="74.7" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-4">
+<clipPath id="terminal-1915482775-line-4">
     <rect x="0" y="99.1" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-5">
+<clipPath id="terminal-1915482775-line-5">
     <rect x="0" y="123.5" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-6">
+<clipPath id="terminal-1915482775-line-6">
     <rect x="0" y="147.9" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-7">
+<clipPath id="terminal-1915482775-line-7">
     <rect x="0" y="172.3" width="1073.6" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4167034639-line-8">
+<clipPath id="terminal-1915482775-line-8">
     <rect x="0" y="196.7" width="1073.6" height="24.65"/>
             </clipPath>
     </defs>
 
-    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1090" height="292" rx="8"/><text class="terminal-4167034639-title" fill="#c5c8c6" text-anchor="middle" x="545" y="27">demo.sh</text>
-            <g transform="translate(26,22)">
-            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
-            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
-            <circle cx="44" cy="0" r="7" fill="#28c840"/>
-            </g>
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1090" height="292" rx="8"/><text class="terminal-1915482775-title" fill="#c5c8c6" text-anchor="middle" x="545" y="27">demo.sh&#160;on&#160;Linux&#160;(the&#160;same&#160;steps&#160;CI&#160;runs)</text>
+            
         
-    <g transform="translate(9, 41)" clip-path="url(#terminal-4167034639-clip-terminal)">
+    <g transform="translate(9, 41)" clip-path="url(#terminal-1915482775-clip-terminal)">
     
-    <g class="terminal-4167034639-matrix">
-    <text class="terminal-4167034639-r1" x="0" y="20" textLength="366" clip-path="url(#terminal-4167034639-line-0)">$&#160;CONCORE=../concore&#160;./demo.sh</text><text class="terminal-4167034639-r2" x="1073.6" y="20" textLength="12.2" clip-path="url(#terminal-4167034639-line-0)">
-</text><text class="terminal-4167034639-r2" x="0" y="44.4" textLength="366" clip-path="url(#terminal-4167034639-line-1)">placement:&#160;CZ-&gt;edge,&#160;PZ-&gt;cloud</text><text class="terminal-4167034639-r2" x="1073.6" y="44.4" textLength="12.2" clip-path="url(#terminal-4167034639-line-1)">
-</text><text class="terminal-4167034639-r2" x="0" y="68.8" textLength="1000.4" clip-path="url(#terminal-4167034639-line-2)">loops&#160;split&#160;across&#160;sites:&#160;1&#160;(each&#160;adds&#160;about&#160;80&#160;ms&#160;per&#160;iteration&#160;at&#160;40&#160;ms&#160;one&#160;way)</text><text class="terminal-4167034639-r2" x="1073.6" y="68.8" textLength="12.2" clip-path="url(#terminal-4167034639-line-2)">
-</text><text class="terminal-4167034639-r2" x="0" y="93.2" textLength="341.6" clip-path="url(#terminal-4167034639-line-3)">waiting&#160;for&#160;20&#160;iterations...</text><text class="terminal-4167034639-r2" x="1073.6" y="93.2" textLength="12.2" clip-path="url(#terminal-4167034639-line-3)">
-</text><text class="terminal-4167034639-r2" x="1073.6" y="117.6" textLength="12.2" clip-path="url(#terminal-4167034639-line-4)">
-</text><text class="terminal-4167034639-r2" x="0" y="142" textLength="463.6" clip-path="url(#terminal-4167034639-line-5)">edge&#160;-&gt;&#160;cloud&#160;address:&#160;tcp://127.0.0.2</text><text class="terminal-4167034639-r2" x="1073.6" y="142" textLength="12.2" clip-path="url(#terminal-4167034639-line-5)">
-</text><text class="terminal-4167034639-r2" x="0" y="166.4" textLength="549" clip-path="url(#terminal-4167034639-line-6)">controller&#160;(edge/CZ):&#160;avg=0.07092417755000043</text><text class="terminal-4167034639-r2" x="1073.6" y="166.4" textLength="12.2" clip-path="url(#terminal-4167034639-line-6)">
-</text><text class="terminal-4167034639-r2" x="0" y="190.8" textLength="500.2" clip-path="url(#terminal-4167034639-line-7)">request&#160;relay&#160;(edge/R1A):&#160;funcall&#160;retry=0</text><text class="terminal-4167034639-r2" x="1073.6" y="190.8" textLength="12.2" clip-path="url(#terminal-4167034639-line-7)">
-</text><text class="terminal-4167034639-r2" x="0" y="215.2" textLength="488" clip-path="url(#terminal-4167034639-line-8)">reply&#160;relay&#160;(cloud/R1B):&#160;funbody&#160;retry=0</text><text class="terminal-4167034639-r2" x="1073.6" y="215.2" textLength="12.2" clip-path="url(#terminal-4167034639-line-8)">
-</text><text class="terminal-4167034639-r3" x="0" y="239.6" textLength="439.2" clip-path="url(#terminal-4167034639-line-9)">PASS:&#160;the&#160;loop&#160;ran&#160;across&#160;both&#160;sites</text><text class="terminal-4167034639-r2" x="1073.6" y="239.6" textLength="12.2" clip-path="url(#terminal-4167034639-line-9)">
+    <g class="terminal-1915482775-matrix">
+    <text class="terminal-1915482775-r1" x="0" y="20" textLength="366" clip-path="url(#terminal-1915482775-line-0)">$&#160;CONCORE=../concore&#160;./demo.sh</text><text class="terminal-1915482775-r2" x="1073.6" y="20" textLength="12.2" clip-path="url(#terminal-1915482775-line-0)">
+</text><text class="terminal-1915482775-r2" x="0" y="44.4" textLength="366" clip-path="url(#terminal-1915482775-line-1)">placement:&#160;CZ-&gt;edge,&#160;PZ-&gt;cloud</text><text class="terminal-1915482775-r2" x="1073.6" y="44.4" textLength="12.2" clip-path="url(#terminal-1915482775-line-1)">
+</text><text class="terminal-1915482775-r2" x="0" y="68.8" textLength="1000.4" clip-path="url(#terminal-1915482775-line-2)">loops&#160;split&#160;across&#160;sites:&#160;1&#160;(each&#160;adds&#160;about&#160;80&#160;ms&#160;per&#160;iteration&#160;at&#160;40&#160;ms&#160;one&#160;way)</text><text class="terminal-1915482775-r2" x="1073.6" y="68.8" textLength="12.2" clip-path="url(#terminal-1915482775-line-2)">
+</text><text class="terminal-1915482775-r2" x="0" y="93.2" textLength="341.6" clip-path="url(#terminal-1915482775-line-3)">waiting&#160;for&#160;20&#160;iterations...</text><text class="terminal-1915482775-r2" x="1073.6" y="93.2" textLength="12.2" clip-path="url(#terminal-1915482775-line-3)">
+</text><text class="terminal-1915482775-r2" x="1073.6" y="117.6" textLength="12.2" clip-path="url(#terminal-1915482775-line-4)">
+</text><text class="terminal-1915482775-r2" x="0" y="142" textLength="463.6" clip-path="url(#terminal-1915482775-line-5)">edge&#160;-&gt;&#160;cloud&#160;address:&#160;tcp://127.0.0.2</text><text class="terminal-1915482775-r2" x="1073.6" y="142" textLength="12.2" clip-path="url(#terminal-1915482775-line-5)">
+</text><text class="terminal-1915482775-r2" x="0" y="166.4" textLength="549" clip-path="url(#terminal-1915482775-line-6)">controller&#160;(edge/CZ):&#160;avg=0.07092417755000043</text><text class="terminal-1915482775-r2" x="1073.6" y="166.4" textLength="12.2" clip-path="url(#terminal-1915482775-line-6)">
+</text><text class="terminal-1915482775-r2" x="0" y="190.8" textLength="500.2" clip-path="url(#terminal-1915482775-line-7)">request&#160;relay&#160;(edge/R1A):&#160;funcall&#160;retry=0</text><text class="terminal-1915482775-r2" x="1073.6" y="190.8" textLength="12.2" clip-path="url(#terminal-1915482775-line-7)">
+</text><text class="terminal-1915482775-r2" x="0" y="215.2" textLength="488" clip-path="url(#terminal-1915482775-line-8)">reply&#160;relay&#160;(cloud/R1B):&#160;funbody&#160;retry=0</text><text class="terminal-1915482775-r2" x="1073.6" y="215.2" textLength="12.2" clip-path="url(#terminal-1915482775-line-8)">
+</text><text class="terminal-1915482775-r3" x="0" y="239.6" textLength="439.2" clip-path="url(#terminal-1915482775-line-9)">PASS:&#160;the&#160;loop&#160;ran&#160;across&#160;both&#160;sites</text><text class="terminal-1915482775-r2" x="1073.6" y="239.6" textLength="12.2" clip-path="url(#terminal-1915482775-line-9)">
 </text>
     </g>
     </g>
