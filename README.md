@@ -35,7 +35,7 @@ CONCORE=../concore ./demo.sh
 
 `demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side, then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is reached at `127.0.0.2`, so the address in the edge relay really comes from `sites.json` and not from a `localhost` default. CI runs the same steps on every push.
 
-![demo.sh output](docs/demo-run.svg)
+![demo.sh output on Linux](docs/demo-run-linux.svg)
 
 To place a study without running it:
 
