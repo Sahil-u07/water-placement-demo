@@ -7,7 +7,7 @@ CONCORE=${CONCORE:?set CONCORE to a concore checkout (dev branch)}
 CONCORE=$(cd "$CONCORE" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(mktemp -d)
-trap 'pkill -f "relay_re[qp]_1.py|cpymax.py|pmpymax.py" 2>/dev/null || true' EXIT
+trap 'pkill -f "relay_re[qp]_1.py|cpymax.py|pmpymax.py" 2>/dev/null; rm -rf "$WORK"' EXIT
 
 python3 "$HERE/water_place.py" "$HERE/examples/loop.graphml" "$HERE/examples" \
   "$HERE/examples/forced_split.json" "$WORK/out"

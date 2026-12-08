@@ -146,6 +146,12 @@ def relay(template, out_file, **subs):
 def build(study, source_dir, config, out_dir):
     nodes, edges = read_study(study)
     check_config(nodes, config)
+    missing = sorted(f for f in nodes.values() if f and not (Path(source_dir) / f).is_file())
+    if missing:
+        raise ValueError(f"source files {missing} are not in {source_dir}")
+    if Path(out_dir).exists() and any(Path(out_dir).iterdir()):
+        # Writing into an old output would leave stale sites and relays next to the new ones.
+        raise ValueError(f"output folder {out_dir} is not empty")
     site_of = place(nodes, edges, config.get("pins", {}), config["default_site"])
     pairs = cut_pairs(edges, site_of)
     cut = {e for pair in pairs for e in pair}

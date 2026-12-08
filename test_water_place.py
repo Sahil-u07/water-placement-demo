@@ -93,3 +93,16 @@ def test_duplicate_node_names_and_missing_labels_are_rejected(tmp_path):
     unlabeled.write_text((EXAMPLES / "loop.graphml").read_text().replace("<y:EdgeLabel>U</y:EdgeLabel>", ""))
     with pytest.raises(ValueError, match="no EdgeLabel"):
         w.read_study(unlabeled)
+
+
+def test_missing_source_file_is_rejected_before_writing(tmp_path):
+    with pytest.raises(ValueError, match="not in"):
+        w.build(EXAMPLES / "loop.graphml", tmp_path / "empty_src", {"default_site": "edge", "sites": SITES},
+                tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_non_empty_output_folder_is_rejected(tmp_path):
+    (tmp_path / "old.txt").write_text("from an earlier run")
+    with pytest.raises(ValueError, match="not empty"):
+        w.build(EXAMPLES / "loop.graphml", EXAMPLES, {"default_site": "edge", "sites": SITES}, tmp_path)

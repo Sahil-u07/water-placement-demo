@@ -61,7 +61,7 @@ With only `PZ` pinned to the cloud (`keep_together.json`), the whole loop goes t
 
 `latency_ms` is optional and only used for the printed estimate.
 
-The tool stops with an error before writing anything if the config pins a node that isn't in the study, names a site that isn't in `sites`, or leaves a site without a host. It also stops if two nodes share a name, an edge has no label, or a node name clashes with the names it gives relays (`R1A`, `IN1`, `OUT1` and so on).
+The output folder has to be empty or new, so delete `out` before running the same command again. The tool stops with an error before writing anything if the config pins a node that isn't in the study, names a site that isn't in `sites`, leaves a site without a host, or a node's script is missing from the source folder. It also stops if two nodes share a name, an edge has no label, or a node name clashes with the names it gives relays (`R1A`, `IN1`, `OUT1` and so on).
 
 ## Limits
 
