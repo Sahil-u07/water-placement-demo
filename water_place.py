@@ -197,7 +197,7 @@ def build(study, source_dir, config, out_dir):
     latency = config.get("latency_ms")
     print("placement:", ", ".join(f"{n}->{site_of[n]}" for n in sorted(site_of)))
     print(f"loops split across sites: {len(pairs)}"
-          + (f" (each adds about {2 * latency} ms per iteration at {latency} ms one way)"
+          + (f" (each adds a network round trip per iteration, {2 * latency} ms at {latency} ms one way)"
              if pairs and latency else ""))
     return site_of, pairs
 
