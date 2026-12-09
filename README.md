@@ -44,7 +44,32 @@ python water_place.py examples/loop.graphml examples examples/forced_split.json 
 python water_place.py examples/loop.graphml examples examples/keep_together.json out2
 ```
 
-With only `PZ` pinned to the cloud (`keep_together.json`), the whole loop goes to the cloud and no relays are generated. Each site gets `out/<site>/study.graphml` and `out/<site>/src/`.
+With only `PZ` pinned to the cloud (`keep_together.json`), the whole loop goes to the cloud and no relays are generated.
+
+## What it writes
+
+For `forced_split.json`:
+
+```
+out/
+  edge/
+    study.graphml     CZ, R1A, IN1:  CZ -U-> R1A -Y-> CZ,  IN1 -0x2405_Z1-> R1A
+    src/cpymax.py
+    src/relay_req_1.py
+  cloud/
+    study.graphml     PZ, R1B, OUT1: R1B -U-> PZ -Y-> R1B,  R1B -0x2405_Z1-> OUT1
+    src/pmpymax.py
+    src/relay_rep_1.py
+```
+
+The edge `0x2405_Z1` tells `mkconcore.py` to wire a ZeroMQ port 9221 named `Z1` into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. The address comes from the cloud site's `host` in `sites.json`:
+
+```python
+# out/edge/src/relay_req_1.py, line 11
+    address="tcp://127.0.0.2:" + PORT_IN1_R1A,
+```
+
+In concore's hand-split example this is the line you edit by hand (`0mq/funcall_distributed.py`).
 
 ## Input
 
