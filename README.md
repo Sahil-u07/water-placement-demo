@@ -33,7 +33,7 @@ python -m pytest -q
 CONCORE=../concore ./demo.sh
 ```
 
-`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side, then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is reached at `127.0.0.2`, so the address in the edge relay really comes from `sites.json` and not from a `localhost` default. CI runs the same steps on every push, then runs them again with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`) and puts both times per iteration side by side on the run's summary page. The controller slows by less than the full round trip, because concore nodes poll their file ports on a timer (70 ms in the relays) and part of the network delay falls inside that waiting.
+`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side, then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is reached at `127.0.0.2`, so the address in the edge relay really comes from `sites.json` and not from a `localhost` default. CI runs the same steps on every push, then runs them again with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`) and puts both times per iteration side by side on the run's summary page. Single runs of 20 iterations are noisy: in two CI runs the delayed time was 0.167 s and 0.168 s per iteration, while the time without delay was 0.129 s and 0.094 s, so the measured extra cost came out between 37 ms and 74 ms against an 80 ms network round trip.
 
 ![demo.sh output on Linux](docs/demo-run-linux.svg)
 
