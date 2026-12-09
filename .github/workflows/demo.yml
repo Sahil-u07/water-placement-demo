@@ -5,6 +5,9 @@ on: [push, pull_request]
 jobs:
   test-and-run:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,4 +20,15 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q
       - name: Run the split study across two sites
-        run: CONCORE=../concore ./demo.sh
+        run: CONCORE=../concore ./demo.sh | tee plain.txt
+      - name: Same run with 40 ms delay each way between the sites
+        run: DELAY_MS=40 CONCORE=../concore ./demo.sh | tee delayed.txt
+      - name: Compare
+        run: |
+          avg() { grep -o 'avg=[0-9.]*' "$1" | cut -d= -f2; }
+          {
+            echo "| link between sites | controller time per iteration (s) |"
+            echo "|---|---|"
+            echo "| no added delay | $(avg plain.txt) |"
+            echo "| 40 ms each way | $(avg delayed.txt) |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

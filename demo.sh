@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 # Runs the forced-split example end to end on one Linux machine.
 # Usage: CONCORE=/path/to/concore ./demo.sh   (concore's dev branch)
+# DELAY_MS=40 adds that much delay each way on loopback with tc netem (needs sudo; CI uses it).
 set -euo pipefail
 
 CONCORE=${CONCORE:?set CONCORE to a concore checkout (dev branch)}
 CONCORE=$(cd "$CONCORE" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(mktemp -d)
-trap 'pkill -f "relay_re[qp]_1.py|cpymax.py|pmpymax.py" 2>/dev/null; rm -rf "$WORK"' EXIT
+cleanup() {
+  pkill -f "relay_re[qp]_1.py|cpymax.py|pmpymax.py" 2>/dev/null || true
+  [ -n "${DELAY_MS:-}" ] && sudo tc qdisc del dev lo root 2>/dev/null
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+if [ -n "${DELAY_MS:-}" ]; then
+  sudo tc qdisc replace dev lo root netem delay "${DELAY_MS}ms"
+  echo "network delay: ${DELAY_MS} ms each way on loopback"
+fi
 
 python3 "$HERE/water_place.py" "$HERE/examples/loop.graphml" "$HERE/examples" \
   "$HERE/examples/forced_split.json" "$WORK/out"
