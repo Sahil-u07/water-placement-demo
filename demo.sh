@@ -48,8 +48,12 @@ echo "controller (edge/CZ): $(grep '^avg=' "$WORK/run/edge/CZ/concoreout.txt" ||
 echo "request relay (edge/R1A): $(grep -o 'funcall retry=[0-9]*' "$WORK/run/edge/R1A/concoreout.txt" || echo 'no result')"
 echo "reply relay (cloud/R1B): $(grep -o 'funbody retry=[0-9]*' "$WORK/run/cloud/R1B/concoreout.txt" || echo 'no result')"
 
-# retry counts concore re-reading a half-written port file, not network retries, so it isn't a failure.
+# retry= counts concore re-reading a half-written port file. After 5 tries on one read it uses the
+# default value and logs nothing, so a node under 5 never gave up. A missing line means it never finished.
+# PZ isn't checked: it is still waiting for input when the run ends, so it never prints its count.
+ok_retries() { n=$(grep -o "${2}retry=[0-9]*" "$1" | tail -1 | cut -d= -f2); [ -n "$n" ] && [ "$n" -lt 5 ]; }
 grep -q '^avg=' "$WORK/run/edge/CZ/concoreout.txt" &&
-  grep -q 'funcall retry=' "$WORK/run/edge/R1A/concoreout.txt" &&
-  grep -q 'funbody retry=' "$WORK/run/cloud/R1B/concoreout.txt" &&
+  ok_retries "$WORK/run/edge/CZ/concoreout.txt" "" &&
+  ok_retries "$WORK/run/edge/R1A/concoreout.txt" "funcall " &&
+  ok_retries "$WORK/run/cloud/R1B/concoreout.txt" "funbody " &&
   echo "PASS: the loop ran across both sites" || { echo "FAIL"; exit 1; }

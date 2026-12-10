@@ -52,7 +52,7 @@ python -m pytest -q
 CONCORE=../concore ./demo.sh
 ```
 
-`demo.sh` places the example study, builds both sites with `mkconcore.py`, starts the cloud side and then the edge side, and checks that the controller finished 20 iterations and both relays exited. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
+`demo.sh` places the example study, builds both sites with `mkconcore.py`, starts the cloud side and then the edge side, and checks that the controller finished 20 iterations. concore re-reads a half-written port file up to 5 times and then quietly uses a default value, so the demo also fails if the controller or either relay reports 5 or more retries. The plant is still waiting for input when the run ends and never prints its count, so it isn't checked. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
 
 ![demo.sh output on Linux](docs/demo-run-linux.svg)
 
