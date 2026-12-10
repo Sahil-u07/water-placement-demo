@@ -52,7 +52,7 @@ python -m pytest -q
 CONCORE=../concore ./demo.sh
 ```
 
-`demo.sh` places the example study, builds both sites with `mkconcore.py`, starts the cloud side and then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
+`demo.sh` places the example study, builds both sites with `mkconcore.py`, starts the cloud side and then the edge side, and checks that the controller finished 20 iterations and both relays exited. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
 
 ![demo.sh output on Linux](docs/demo-run-linux.svg)
 
