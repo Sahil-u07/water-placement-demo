@@ -67,7 +67,7 @@ out/
 The `0x2405_Z1` edge label tells `mkconcore.py` to wire ZeroMQ port 9221, named `Z1`, into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. The address comes from the cloud site's `host` in `sites.json`:
 
 ```python
-# out/edge/src/relay_req_1.py, line 10
+# out/edge/src/relay_req_1.py, line 9
     address="tcp://127.0.0.2:" + PORT_IN1_R1A,
 ```
 
