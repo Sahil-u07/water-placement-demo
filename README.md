@@ -65,7 +65,7 @@ python water_place.py examples/loop.graphml examples examples/keep_together.json
 
 ## What a split costs
 
-CI runs the demo on every push, once as is and once with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`). Seconds per iteration in every run since the delayed run was added:
+CI runs the demo on every push, once as is and once with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`). Seconds per iteration in the first seven runs with the delay step (#6 to #12):
 
 | CI run | no delay | 40 ms each way | added by the delay |
 |---|---|---|---|
