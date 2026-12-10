@@ -2,11 +2,28 @@
 
 [![demo](https://github.com/Sahil-u07/water-placement-demo/actions/workflows/demo.yml/badge.svg)](https://github.com/Sahil-u07/water-placement-demo/actions/workflows/demo.yml)
 
-A small experiment for [WATER](https://github.com/healthyinc/WATER) (GSoC 2027 idea #7 at Alaska). It takes one concore study, places its nodes on sites, and writes a ready-to-build sub-study for each site.
+A small experiment for [WATER](https://github.com/healthyinc/WATER) (GSoC 2027 idea #7 at Alaska). You give it a concore study and a `sites.json` that says where some nodes must run. It writes one sub-study per site, and concore's `mkconcore.py` builds and runs each of them as is.
 
-concore studies are closed loops, and their nodes exchange data every step. So the tool keeps each loop on one site. It splits a loop only when pinned nodes force it, for example a controller that has to stay on the edge and a plant model that has to run in the cloud. When it splits one, it generates the two ZeroMQ relay nodes and fills in the peer host. Right now you write those relays and the IP address by hand (see `0mq/distributed_client.graphml`, `0mq/distributed_server.graphml` and `0mq/funcall_distributed.py` in concore).
+## Why
 
-The input loop is `CZ -> U -> PZ -> Y -> CZ`. With `CZ` pinned to the edge and `PZ` to the cloud, the tool writes this:
+To split a concore loop across two machines today, you write a request relay and a reply relay yourself, wire them into two graphs, and type the other machine's IP into the request side. In concore's own example, line 11 of `0mq/funcall_distributed.py` is:
+
+```python
+    address="tcp://192.168.0.107:" + PORT_IN_F1, # Put the IP address which will Reply
+```
+
+This tool writes both relays and both graphs, and takes the address from `sites.json`:
+
+```python
+# out/edge/src/relay_req_1.py, line 9
+    address="tcp://127.0.0.2:" + PORT_IN1_R1A,
+```
+
+## How it places nodes
+
+concore studies are closed loops, and their nodes exchange data every step, so the tool keeps each loop on one site. It splits a loop only when pins force it, for example a controller that has to stay on the edge and a plant model that has to run in the cloud. Unpinned nodes go to their loop's pinned site.
+
+The example loop is `CZ -> U -> PZ -> Y -> CZ`. With `CZ` pinned to the edge and `PZ` to the cloud, the tool writes this:
 
 ```mermaid
 flowchart LR
@@ -22,6 +39,8 @@ flowchart LR
   R1B -- reply --> R1A
 ```
 
+With only `PZ` pinned (`keep_together.json`), the whole loop goes to the cloud and no relays are generated.
+
 ## Run it
 
 You need a checkout of concore's `dev` branch next to this repo.
@@ -33,9 +52,7 @@ python -m pytest -q
 CONCORE=../concore ./demo.sh
 ```
 
-`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side and then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
-
-CI runs the same steps on every push. It then runs them again with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`) and shows both times per iteration on the run's summary page. In two runs the split loop took 0.167 s and 0.168 s per iteration with the delay, and 0.129 s and 0.094 s without it. So the delay cost 37 to 74 ms per iteration, against an 80 ms network round trip. Runs of 20 iterations are too short to narrow that down.
+`demo.sh` places the example study, builds both sites with `mkconcore.py`, starts the cloud side and then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
 
 ![demo.sh output on Linux](docs/demo-run-linux.svg)
 
@@ -46,7 +63,21 @@ python water_place.py examples/loop.graphml examples examples/forced_split.json 
 python water_place.py examples/loop.graphml examples examples/keep_together.json out2
 ```
 
-With only `PZ` pinned to the cloud (`keep_together.json`), the whole loop goes to the cloud and no relays are generated.
+## What a split costs
+
+CI runs the demo on every push, once as is and once with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`). Seconds per iteration in every run since the delayed run was added:
+
+| CI run | no delay | 40 ms each way | added by the delay |
+|---|---|---|---|
+| #6 | 0.129 | 0.167 | 37 ms |
+| #7 | 0.094 | 0.168 | 74 ms |
+| #8 | 0.093 | 0.169 | 76 ms |
+| #9 | 0.094 | 0.169 | 75 ms |
+| #10 | 0.096 | 0.169 | 72 ms |
+| #11 | 0.093 | 0.167 | 74 ms |
+| #12 | 0.094 | 0.170 | 76 ms |
+
+In six of the seven runs the delay added 72 to 76 ms per iteration, a little under the 80 ms network round trip the tool prints as its estimate. Run #6 is low because its run without delay was slow (0.129 s, against the usual 0.093 to 0.096 s).
 
 ## What it writes
 
@@ -64,12 +95,7 @@ out/
     src/relay_rep_1.py
 ```
 
-The `0x2405_Z1` edge label tells `mkconcore.py` to wire ZeroMQ port 9221, named `Z1`, into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. The address comes from the cloud site's `host` in `sites.json`:
-
-```python
-# out/edge/src/relay_req_1.py, line 9
-    address="tcp://127.0.0.2:" + PORT_IN1_R1A,
-```
+The `0x2405_Z1` edge label tells `mkconcore.py` to wire ZeroMQ port 9221, named `Z1`, into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. A second split loop gets `R2A`, `R2B` and port 9222.
 
 ## Input
 
@@ -86,7 +112,7 @@ The `0x2405_Z1` edge label tells `mkconcore.py` to wire ZeroMQ port 9221, named 
 
 `latency_ms` is optional and only used for the printed estimate.
 
-The output folder has to be empty or new, so delete `out` before running the same command again. The tool stops with an error before writing anything if the config pins a node that isn't in the study, names a site that isn't in `sites`, leaves a site without a host, or a node's script is missing from the source folder. It also stops if two nodes share a name, an edge has no label, or a node name clashes with the names it gives relays (`R1A`, `IN1`, `OUT1` and so on).
+The output folder has to be empty or new, so delete `out` before running the same command again. The tool stops with an error before writing anything if the config pins a node that isn't in the study, names a site that isn't in `sites`, leaves a site without a host, or a node's script is missing from the source folder. It also stops if two nodes share a name, an edge has no label, or a node name clashes with the names it gives relays (`R1A`, `IN1`, `OUT1` and so on). Each of these checks has a test in `test_water_place.py`.
 
 ## Limits
 
