@@ -33,7 +33,9 @@ python -m pytest -q
 CONCORE=../concore ./demo.sh
 ```
 
-`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side, then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is reached at `127.0.0.2`, so the address in the edge relay really comes from `sites.json` and not from a `localhost` default. CI runs the same steps on every push, then runs them again with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`) and puts both times per iteration side by side on the run's summary page. Single runs of 20 iterations are noisy: in two CI runs the delayed time was 0.167 s and 0.168 s per iteration, while the time without delay was 0.129 s and 0.094 s, so the measured extra cost came out between 37 ms and 74 ms against an 80 ms network round trip.
+`demo.sh` places the example study, builds both sites with concore's `mkconcore.py`, starts the cloud side and then the edge side, and checks that 20 iterations ran with no relay retries. The cloud site is at `127.0.0.2`, so if the edge relay connects, its address came from `sites.json` and not from a `localhost` default.
+
+CI runs the same steps on every push. It then runs them again with 40 ms of delay each way on the link (`DELAY_MS=40`, using `tc netem`) and shows both times per iteration on the run's summary page. In two runs the split loop took 0.167 s and 0.168 s per iteration with the delay, and 0.129 s and 0.094 s without it. So the delay cost 37 to 74 ms per iteration, against an 80 ms network round trip. Runs of 20 iterations are too short to narrow that down.
 
 ![demo.sh output on Linux](docs/demo-run-linux.svg)
 
@@ -69,7 +71,7 @@ The edge `0x2405_Z1` tells `mkconcore.py` to wire a ZeroMQ port 9221 named `Z1` 
     address="tcp://127.0.0.2:" + PORT_IN1_R1A,
 ```
 
-In concore's hand-split example this is the line you edit by hand (`0mq/funcall_distributed.py`).
+In concore's own split example, `0mq/funcall_distributed.py`, you type this address in by hand.
 
 ## Input
 
