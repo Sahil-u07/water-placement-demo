@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 NS = {"g": "http://graphml.graphdrawing.org/xmlns", "y": "http://www.yworks.com/xml/graphml"}
 TEMPLATES = Path(__file__).parent / "templates"
 FIRST_PORT = 0x2405
-GENERATED_NAME = re.compile(r"R\d+[AB]|IN\d+|OUT\d+")  # names build() gives relay and endpoint nodes
+GENERATED_NAME = re.compile(r"R\d+[AB]|IN\d+|OUT\d+")  # names build() uses for the nodes it adds
 
 
 def label_of(elem, tag, what):
@@ -23,7 +23,7 @@ def label_of(elem, tag, what):
 
 
 def read_study(path):
-    """Return ({node_name: source_file}, [(src_name, dst_name, edge_label)])."""
+    """Return the nodes as {name: script} and the edges as [(from, to, label)]."""
     root = ET.parse(path).getroot()
     by_id = {}
     for node in root.iter(f"{{{NS['g']}}}node"):
@@ -39,7 +39,7 @@ def read_study(path):
 
 
 def check_config(nodes, config):
-    """Fail early on config mistakes that would otherwise produce a wrong or broken study."""
+    """Stop with an error if the config would give a wrong or broken study."""
     sites = config["sites"]
     if config["default_site"] not in sites:
         raise ValueError(f"default_site {config['default_site']!r} is not in sites")
@@ -57,7 +57,10 @@ def check_config(nodes, config):
 
 
 def loops(nodes, edges):
-    """Strongly connected components (Tarjan). Each one is a set of node names."""
+    """Find the loops: sets of nodes that can all reach each other (Tarjan's algorithm).
+
+    A node that is in no loop comes back as a set of its own.
+    """
     succ = {n: [d for s, d, _ in edges if s == n] for n in nodes}
     index, low, stack, on_stack, out = {}, {}, [], set(), []
 
@@ -88,11 +91,11 @@ def loops(nodes, edges):
 
 
 def place(nodes, edges, pins, default_site):
-    """Keep each loop on one site. A loop is split only when its pins name more than one site."""
+    """Put each loop on one site. Split it only when its pins name more than one site."""
     site_of = {}
     for comp in loops(nodes, edges):
         pinned = {pins[n] for n in comp if n in pins}
-        # Unpinned members follow the loop's pins; with no pins the whole loop goes to the default site.
+        # Unpinned nodes go to the pinned site (the first by name if pins disagree), else to the default.
         home = sorted(pinned)[0] if pinned else default_site
         for n in comp:
             site_of[n] = pins.get(n, home)
@@ -100,14 +103,14 @@ def place(nodes, edges, pins, default_site):
 
 
 def cut_pairs(edges, site_of):
-    """Pair each cross-site edge with its return edge, giving one request/reply channel per pair."""
+    """Pair each cross-site edge with its return edge. Each pair becomes one request/reply link."""
     cross = [e for e in edges if site_of[e[0]] != site_of[e[1]]]
     pairs = []
     for fwd in cross:
         back = [b for b in cross if b[0] == fwd[1] and b[1] == fwd[0]]
         if len(back) != 1:
-            # shortcut: only a loop cut as one edge out and one edge back is supported; a plain one-way
-            # edge between sites (a batch hand-off) or a fan-out needs another relay type.
+            # shortcut: only one edge out and one edge back. A one-way hand-off or a fan-out
+            # between sites needs another relay type.
             raise NotImplementedError(f"cross-site edge {fwd} has no single return edge")
         if back[0] not in [p[0] for p in pairs]:
             pairs.append((fwd, back[0]))
@@ -125,7 +128,7 @@ def edge_xml(edge_id, src, dst, label):
 
 
 def write_graph(path, labels, edges):
-    """labels: {node_name: 'NAME:source'}; edges: [(src_name, dst_name, label)]."""
+    """Write a study mkconcore.py can read. labels maps each node name to 'NAME:script'."""
     body = [node_xml(n, labels[n]) for n in labels]
     body += [edge_xml(i, s, d, l) for i, (s, d, l) in enumerate(edges)]
     path.write_text(
