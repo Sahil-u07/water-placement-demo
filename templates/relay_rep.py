@@ -4,7 +4,6 @@ import concore
 
 print("funbody using ZMQ via concore")
 
-# Initialize ZMQ REP port using concore
 concore.init_zmq_port(
     port_name={{PORT_NAME}},
     port_type="bind",
@@ -13,7 +12,6 @@ concore.init_zmq_port(
 )
 
 
-# Standard concore initializations
 concore.delay = 0.07         
 concore.simtime = 0         
 concore.default_maxtime(100) 
@@ -42,15 +40,12 @@ while concore.simtime < concore.maxtime:
         print(f"Warning: Received ZMQ data's first element is not time: {received_u_data}. Using data part as is.")
         u_data_values = received_u_data[1:] if len(received_u_data) > 1 else []
 
-    # Assuming concore.oport['{{OUT_EDGE}}'] is a file port (e.g., to pmpymax.py)
     if '{{OUT_EDGE}}' in concore.oport: 
         concore.write(concore.oport['{{OUT_EDGE}}'], "u", u_data_values)
 
     old_concore_simtime = float(concore.simtime)
     while concore.unchanged() or concore.simtime <= old_concore_simtime:
-        # Assuming concore.iport['{{IN_EDGE}}'] is a file port (e.g., from pmpymax.py)
         ym_data_values = concore.read(concore.iport['{{IN_EDGE}}'], "ym", init_simtime_ym_str)
-        # time.sleep(concore.delay) # Optional delay
 
     ym_full_to_send = [concore.simtime] + ym_data_values
     

@@ -64,14 +64,12 @@ out/
     src/relay_rep_1.py
 ```
 
-The edge `0x2405_Z1` tells `mkconcore.py` to wire a ZeroMQ port 9221 named `Z1` into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. The address comes from the cloud site's `host` in `sites.json`:
+The `0x2405_Z1` edge label tells `mkconcore.py` to wire ZeroMQ port 9221, named `Z1`, into the relay. `IN1` and `OUT1` are empty nodes that only mark the ZeroMQ end. The address comes from the cloud site's `host` in `sites.json`:
 
 ```python
-# out/edge/src/relay_req_1.py, line 11
+# out/edge/src/relay_req_1.py, line 10
     address="tcp://127.0.0.2:" + PORT_IN1_R1A,
 ```
-
-In concore's own split example, `0mq/funcall_distributed.py`, you type this address in by hand.
 
 ## Input
 
