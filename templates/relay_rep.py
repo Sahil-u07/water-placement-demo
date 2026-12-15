@@ -24,8 +24,10 @@ ym_data_values = concore.initval(init_simtime_ym_str)
 print(f"Initial u_data_values: {u_data_values}, ym_data_values: {ym_data_values}")
 print(f"Max time: {concore.maxtime}")
 
+gave_up = 0  # reads where concore gave up and used the default value
 while concore.simtime < concore.maxtime:
     received_u_data = concore.read({{PORT_NAME}}, "u_signal", init_simtime_u_str)
+    gave_up += concore.last_read_status == "RETRIES_EXCEEDED"
 
     if not (isinstance(received_u_data, list) and len(received_u_data) > 0):
         print(f"Error or invalid data received via ZMQ: {received_u_data}. Skipping iteration.")
@@ -46,6 +48,7 @@ while concore.simtime < concore.maxtime:
     old_concore_simtime = float(concore.simtime)
     while concore.unchanged() or concore.simtime <= old_concore_simtime:
         ym_data_values = concore.read(concore.iport['{{IN_EDGE}}'], "ym", init_simtime_ym_str)
+        gave_up += concore.last_read_status == "RETRIES_EXCEEDED"
 
     ym_full_to_send = [concore.simtime] + ym_data_values
 
@@ -53,6 +56,6 @@ while concore.simtime < concore.maxtime:
 
     print(f"funbody u={u_data_values} ym={ym_data_values} time={concore.simtime}")
 
-print("funbody retry=" + str(concore.retrycount))
+print("funbody retry=" + str(concore.retrycount) + " gave_up=" + str(gave_up))
 
 concore.terminate_zmq()

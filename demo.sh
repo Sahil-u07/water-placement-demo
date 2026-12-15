@@ -45,15 +45,18 @@ sleep 2  # let the relays print their final lines
 echo
 echo "edge -> cloud address: $(grep -o 'tcp://[0-9.]*' "$WORK/run/edge/R1A/relay_req_1.py")"
 echo "controller (edge/CZ): $(grep '^avg=' "$WORK/run/edge/CZ/concoreout.txt" || echo 'no result')"
-echo "request relay (edge/R1A): $(grep -o 'funcall retry=[0-9]*' "$WORK/run/edge/R1A/concoreout.txt" || echo 'no result')"
-echo "reply relay (cloud/R1B): $(grep -o 'funbody retry=[0-9]*' "$WORK/run/cloud/R1B/concoreout.txt" || echo 'no result')"
+echo "request relay (edge/R1A): $(grep -o 'funcall retry=[0-9]* gave_up=[0-9]*' "$WORK/run/edge/R1A/concoreout.txt" || echo 'no result')"
+echo "reply relay (cloud/R1B): $(grep -o 'funbody retry=[0-9]* gave_up=[0-9]*' "$WORK/run/cloud/R1B/concoreout.txt" || echo 'no result')"
 
 # retry= counts concore re-reading a half-written port file. After 5 tries on one read it uses the
-# default value and logs nothing, so a node under 5 never gave up. A missing line means it never finished.
+# default value and sets concore.last_read_status to RETRIES_EXCEEDED; the relays count those reads as
+# gave_up=. A node with retry under 5 never gave up. A missing line means it never finished.
 # PZ isn't checked: it is still waiting for input when the run ends, so it never prints its count.
 ok_retries() { n=$(grep -o "${2}retry=[0-9]*" "$1" | tail -1 | cut -d= -f2); [ -n "$n" ] && [ "$n" -lt 5 ]; }
 grep -q '^avg=' "$WORK/run/edge/CZ/concoreout.txt" &&
   ok_retries "$WORK/run/edge/CZ/concoreout.txt" "" &&
   ok_retries "$WORK/run/edge/R1A/concoreout.txt" "funcall " &&
   ok_retries "$WORK/run/cloud/R1B/concoreout.txt" "funbody " &&
+  grep -q 'funcall .*gave_up=0' "$WORK/run/edge/R1A/concoreout.txt" &&
+  grep -q 'funbody .*gave_up=0' "$WORK/run/cloud/R1B/concoreout.txt" &&
   echo "PASS: the loop ran across both sites" || { echo "FAIL"; exit 1; }
