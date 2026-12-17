@@ -1,0 +1,42 @@
+===== Wed 16-12-2026  1:36 (manual run)
+round trip ms: median 39.5, min 38.2, max 46.6
+MB,seconds (median of 3),MB/s
+1,0.136,7.4
+10,1.058,9.5
+50,5.319,9.4
+===== 16-12-2026  3:00:28.36 
+round trip ms: median 41.9, min 37.9, max 96.0
+MB,seconds (median of 3),MB/s
+1,0.137,7.3
+10,0.955,10.5
+50,6.086,8.2
+===== 16-12-2026  3:01:04.84 
+round trip ms: median 37.3, min 36.5, max 51.1
+MB,seconds (median of 3),MB/s
+1,0.137,7.3
+10,1.067,9.4
+50,5.169,9.7
+===== 16-12-2026 13:25:26.53 
+round trip ms: median 36.4, min 35.3, max 38.5
+MB,seconds (median of 3),MB/s
+1,0.174,5.7
+10,1.134,8.8
+50,6.007,8.3
+===== 16-12-2026 15:00:02.03 
+round trip ms: median 37.5, min 36.7, max 66.6
+MB,seconds (median of 3),MB/s
+1,0.148,6.8
+10,1.383,7.2
+50,6.624,7.5
+===== 17-12-2026 20:19:53.05 
+round trip ms: median 46.3, min 37.6, max 84.4
+MB,seconds (median of 3),MB/s
+1,0.310,3.2
+10,1.073,9.3
+50,4.833,10.3
+===== 17-12-2026 21:00:02.65 
+round trip ms: median 37.6, min 37.0, max 39.0
+MB,seconds (median of 3),MB/s
+1,0.134,7.4
+10,1.040,9.6
+50,5.254,9.5

@@ -79,6 +79,24 @@ CI runs the demo on every push, once as is and once with 40 ms of delay each way
 
 In six of the seven runs the delay added 72 to 76 ms per iteration, a little under the 80 ms network round trip the tool prints as its estimate. Run #6 is low because its run without delay was slow (0.129 s, against the usual 0.093 to 0.096 s).
 
+## Two real sites
+
+`two-site/bulk.py` measures the same two costs between two real machines, with plain ZeroMQ and no concore: the round trip a loop pays every iteration, and the time to send 1, 10 and 50 MB one way, which a bulk hand-off pays once. One end was my PC on hostel Wi-Fi in Jaipur, the other an Azure B2ats_v2 VM in Central India. Seven runs on 16 and 17 December 2026 (full log in `two-site/results.log`):
+
+| Run (IST) | round trip, median (min to max) | 50 MB one way |
+|---|---|---|
+| Wed 01:36 | 39.5 ms (38.2 to 46.6) | 5.3 s, 9.4 MB/s |
+| Wed 03:00 | 41.9 ms (37.9 to 96.0) | 6.1 s, 8.2 MB/s |
+| Wed 03:01 | 37.3 ms (36.5 to 51.1) | 5.2 s, 9.7 MB/s |
+| Wed 13:25 | 36.4 ms (35.3 to 38.5) | 6.0 s, 8.3 MB/s |
+| Wed 15:00 | 37.5 ms (36.7 to 66.6) | 6.6 s, 7.5 MB/s |
+| Thu 20:19 | 46.3 ms (37.6 to 84.4) | 4.8 s, 10.3 MB/s |
+| Thu 21:00 | 37.6 ms (37.0 to 39.0) | 5.3 s, 9.5 MB/s |
+
+The median round trip stayed between 36 and 46 ms, with single round trips up to 96 ms. Throughput was 7.5 to 10.3 MB/s, lowest in the afternoon. On this link a loop split across the two sites pays about 40 ms every iteration, so 100 iterations cost about as much as sending 30 to 40 MB once. A tight loop belongs on one site, while a hand-off of tens of MB is cheap to move.
+
+This is one link from one home connection, and it doesn't run concore across the two machines. To repeat it, run `python3 bulk.py serve` on a machine with TCP port 9221 open, then `python bulk.py <its IP>` on the other.
+
 ## What it writes
 
 For `forced_split.json`:

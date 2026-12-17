@@ -14,6 +14,7 @@ if sys.argv[1] == "serve":
         sock.recv()
         sock.send(b"ok")
 
+sock.setsockopt(zmq.RCVTIMEO, 120_000)  # give up after 2 minutes if the VM stops answering
 sock.connect(f"tcp://{sys.argv[1]}:{PORT}")
 
 def timed(payload):
